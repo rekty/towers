@@ -1,3 +1,5 @@
+# `wrangler pages deploy` needs --project-name; deploy.sh resolves it from the live host
+# (see README) because towers.pages.dev belongs to an unrelated project.
 name = "towers"
 pages_build_output_dir = "."
 compatibility_date = "2026-10-01"

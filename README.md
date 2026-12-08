@@ -71,14 +71,37 @@ or paste one into browser code.**
 sh deploy.sh
 ```
 
+The live site is **https://towers-ei1.pages.dev/**. Cloudflare gave the project that
+host because `towers.pages.dev` was already taken by an unrelated project, so the
+Pages project name is not the same string as the live host. `deploy.sh` looks up the
+project that serves the live host and deploys into it; it refuses to guess a name,
+because deploying a wrong one silently creates a second, empty project.
+
+Wrangler must therefore be logged in to the Cloudflare account that owns that project:
+
+```bash
+sh deploy.sh --list   # lists Project Name + Domain for the current credentials
+```
+
+If `towers-ei1.pages.dev` is not in that list, the site lives in another account — log in
+to it (`npx wrangler logout && npx wrangler login`) or pass credentials from it for one run:
+
+```bash
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... sh deploy.sh
+```
+
+`PAGES_PROJECT` skips the lookup when you already know the project name, and `PAGES_HOST`
+deploys a different site.
+
 `deploy.sh` copies the folder to a staging directory without `.env`, `.git` or
 `.wrangler` and deploys that. Do not deploy `.` directly: Pages uploads every file
 and ignores `.gitignore`, so a leftover `.env` becomes a public `/.env`.
 
-`wrangler.toml` points Pages at this folder. There is no `functions/` directory: the page
-calls the agent models directly, so a deploy only uploads these static files.
-Use `--branch main`, otherwise the upload lands as a preview deployment instead of production.
-The app key's redirect URI must be the deployed origin (`https://<project>.pages.dev/`).
+There is no `functions/` directory: the page calls the agent models directly, so a deploy
+only uploads the static files and `assets/`. The script uses `--branch main`, otherwise the
+upload lands as a preview deployment instead of production, and it checks the live host
+after the upload. The app key's redirect URI must be the deployed origin
+(`https://towers-ei1.pages.dev/`).
 
 ## License
 

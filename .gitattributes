@@ -1,0 +1,3 @@
+# deploy.sh runs under `sh`, where a CRLF line ending breaks `set -eu` and every
+# command it touches, so keep shell scripts LF even on a Windows checkout.
+*.sh text eol=lf
