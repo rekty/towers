@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { FLOORS } from "./data.js";
 import {
-  getState, subscribe, spend, earn, signIn, signOut,
+  getState, subscribe, signIn, signOut,
   recordAgentRun, resolveDecision, advanceDay, submitApplication,
 } from "./state.js";
 import { runAgent } from "./api.js";
@@ -263,9 +263,10 @@ function renderWallet() {
   const s = getState();
   const wallet = isConnected() ? liveBalance() : null;
   const connected = isConnected();
-  $("#pollen-balance").textContent = connected
-    ? (wallet === null ? s.pollen : wallet).toFixed(2)
-    : "—";
+  // Only the balance the account reports is shown; an unreadable or
+  // missing balance reads as unknown instead of a made-up number.
+  $("#pollen-balance").textContent =
+    wallet === null ? "—" : wallet.toFixed(2);
   $("#pollen-label").textContent = connected
     ? "Pollen (yours)"
     : "Pollen (not connected)";
@@ -303,25 +304,25 @@ function openSignIn() {
   $("#si-go").onclick = () => {
     signIn($("#si-name").value.trim() || "Owner");
     modal.hidden = true;
-    toast("Welcome to the tower. You have 12 Pollen to run agents.", "ok");
-    earn(0); // trigger render
+    toast("Welcome to the tower. Connect your Pollen wallet to run agents.", "ok");
   };
 }
 
 function openWallet() {
   const s = getState();
+  const balance = liveBalance();
   openModal(`
     <h2>🪙 Wallet</h2>
-    <div class="metric-row"><span>Pollen balance</span><span>${s.pollen.toFixed(1)}</span></div>
+    <div class="metric-row"><span>Pollen balance</span><span>${balance === null ? "—" : balance.toFixed(2)}</span></div>
     <div class="metric-row"><span>Day</span><span>${s.day}</span></div>
     <div class="metric-row"><span>Signed in as</span><span>${s.ownerName}</span></div>
     <p class="muted">Every agent run costs its task price (0.3–0.5 Pollen). Completed tasks feed
     company revenue; approvals from the decision queue add reputation.</p>
     <div style="display:flex;gap:8px;margin-top:14px">
-      <button class="btn primary" id="w-day">Advance to next day (+1 Pollen)</button>
+      <button class="btn primary" id="w-day">Advance to next day</button>
       <button class="btn ghost" id="w-out">Sign out</button>
     </div>`);
-  $("#w-day").onclick = () => { advanceDay(); earn(1); modal.hidden = true; toast("A new day begins. +1 Pollen.", "ok"); };
+  $("#w-day").onclick = () => { advanceDay(); modal.hidden = true; toast("A new day begins.", "ok"); };
   $("#w-out").onclick = () => { signOut(); modal.hidden = true; };
 }
 
@@ -450,8 +451,11 @@ async function runWorkday(floor) {
 
   for (let i = 0; i < floor.agents.length; i++) {
     const agent = floor.agents[i];
-    if (!spend(agent.cost)) {
-      toast("Not enough Pollen to finish the workday.", "err");
+    // The run is billed to the visitor's own key, so the wallet gates it:
+    // an unreadable balance is not a rejection, the API still refuses.
+    const balance = liveBalance();
+    if (balance !== null && balance < agent.cost) {
+      toast("Not enough Pollen in your wallet to finish the workday.", "err");
       break;
     }
     renderWallet();
@@ -479,7 +483,6 @@ function submitRent() {
   const name = $("#ap-name").value.trim();
   const pitch = $("#ap-pitch").value.trim();
   if (!name || !pitch) return toast("Company name and pitch are required.", "err");
-  if (!spend(0.5)) return toast("Not enough Pollen (need 0.5).", "err");
   submitApplication({ name, pitch, agents: $("#ap-agents").value });
   renderWallet();
   modal.hidden = false;

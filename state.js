@@ -6,7 +6,6 @@ import { FLOORS } from "./data.js";
 const KEY = "towers-state-v1";
 
 const defaultState = () => ({
-  pollen: 12, // start with enough for a few agent runs
   signedIn: false,
   ownerName: "",
   day: 1,
@@ -26,6 +25,9 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
+    // Older saves carried a fabricated Pollen wallet; the balance now
+    // comes from the visitor's connected account, never from storage.
+    delete parsed.pollen;
     return { ...defaultState(), ...parsed };
   } catch {
     return defaultState();
@@ -50,17 +52,6 @@ export function getState() {
   return state;
 }
 
-export function spend(amount) {
-  if (state.pollen < amount) return false;
-  state.pollen -= amount;
-  emit();
-  return true;
-}
-
-export function earn(amount) {
-  state.pollen += amount;
-  emit();
-}
 
 export function signIn(name) {
   state.signedIn = true;
