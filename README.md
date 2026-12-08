@@ -8,7 +8,7 @@ person and their AI agents. The agents do the daily work (research, outreach, re
 to the owner. Visitors rotate a 3D tower, ride between floors, step into any office, browse
 the directory and apply to rent the next office.
 
-Live: **https://towers-ei1.pages.dev/**
+Live: **https://towers-rekty.pages.dev/**
 
 ![Towers](assets/screenshot.png)
 
@@ -71,11 +71,12 @@ or paste one into browser code.**
 sh deploy.sh
 ```
 
-The live site is **https://towers-ei1.pages.dev/**. Cloudflare gave the project that
-host because `towers.pages.dev` was already taken by an unrelated project, so the
-Pages project name is not the same string as the live host. `deploy.sh` looks up the
-project that serves the live host and deploys into it; it refuses to guess a name,
-because deploying a wrong one silently creates a second, empty project.
+The live site is **https://towers-rekty.pages.dev/**, served by the Pages project
+`towers-rekty` in the account that owns it. `towers.pages.dev` belongs to an unrelated
+project, and `towers-ei1.pages.dev` was deployed from a different Cloudflare account, so
+the Pages project name is not the same string as the live host. `deploy.sh` looks up the
+project that serves the live host and deploys into it; it refuses to guess a name, because
+deploying a wrong one silently creates a second, empty project.
 
 Wrangler must therefore be logged in to the Cloudflare account that owns that project:
 
@@ -83,7 +84,7 @@ Wrangler must therefore be logged in to the Cloudflare account that owns that pr
 sh deploy.sh --list   # lists Project Name + Domain for the current credentials
 ```
 
-If `towers-ei1.pages.dev` is not in that list, the site lives in another account — log in
+If `towers-rekty.pages.dev` is not in that list, the site lives in another account — log in
 to it (`npx wrangler logout && npx wrangler login`) or pass credentials from it for one run:
 
 ```bash
@@ -91,7 +92,8 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... sh deploy.sh
 ```
 
 `PAGES_PROJECT` skips the lookup when you already know the project name, and `PAGES_HOST`
-deploys a different site.
+deploys a different site. `PAGES_ORIGIN` overrides the origin the build marker is read
+back from (for example a preview host).
 
 `deploy.sh` copies the folder to a staging directory without `.env`, `.git` or
 `.wrangler` and deploys that. Do not deploy `.` directly: Pages uploads every file
@@ -99,9 +101,14 @@ and ignores `.gitignore`, so a leftover `.env` becomes a public `/.env`.
 
 There is no `functions/` directory: the page calls the agent models directly, so a deploy
 only uploads the static files and `assets/`. The script uses `--branch main`, otherwise the
-upload lands as a preview deployment instead of production, and it checks the live host
-after the upload. The app key's redirect URI must be the deployed origin
-(`https://towers-ei1.pages.dev/`).
+upload lands as a preview deployment instead of production. The app key's redirect URI must
+be the deployed origin (`https://towers-rekty.pages.dev/`).
+
+Each run writes a unique build id into `/build.txt` inside the upload, then reads that file
+back from the live host and compares it. A plain `HTTP 200` proves nothing here — the host
+was answering 200 before the deploy — while a matching marker proves the upload being served
+is the one just made. A mismatch is retried for about 15 seconds (propagation), then the
+script fails with the expected and actual values instead of reporting success.
 
 ## License
 
